@@ -39,13 +39,15 @@ Ohne Mehrfarbdrucker: `rahmen.stl` drucken und bei 0,8 mm (vor der 5. Schicht) d
 
 | Teil | Menge |
 |---|---|
-| USB-Verlängerung **Stecker → USB-C-Buchse**, 0,5 m, gerader Stecker passend zum Board (getestet mit USB-C: Stouchi USB-C-Verlängerungskabel 50 cm) | 1 |
+| USB-Verlängerung **Stecker → USB-C-Buchse**, 0,5 m, gerader Stecker passend zum Board (getestet mit USB-C: Stouchi USB-C-Verlängerungskabel 50 cm, [einzeln](https://link.amazon/B00Mi6oz0)\* oder [im Set](https://link.amazon/B08dYbdqL)\*) | 1 |
 | Schraube M3 × 16 (Zylinderkopf): Rückteil → Platine → Rahmen | 4 |
 | Schraube M3 × 8 (Senkkopf): Bodenplatte | 4 |
 | Gummifüße Ø 10 mm (optional) | 4 |
 | Ballast für den Sockel, z.B. Muttern oder Unterlegscheiben (optional) | – |
 
 Die Schrauben schneiden ihr Gewinde selbst in den Kunststoff, nicht zu fest anziehen.
+
+<sub>* Affiliate-Links (Werbung): Als Amazon-Partner verdiene ich an qualifizierten Verkäufen. Für dich ändert sich am Preis nichts, du unterstützt damit das Projekt.</sub>
 
 **Zum Kabel:** Der Stecker muss durch den Kabelkanal im Mast passen (13 × 9,5 mm). Die Tasche im Sockel ist für ein
 Buchsengehäuse von **19,15 × 11,0 × 6,0 mm** ausgelegt. Bei einem anderen Kabel die Buchse messen und in der `.scad`-Datei
