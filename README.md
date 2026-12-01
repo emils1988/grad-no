@@ -41,7 +41,7 @@ anstecken, WLAN einrichten, Haltestelle im Browser suchen, fertig.
 | Teil | Hinweis | ca. Preis |
 |---|---|---|
 | ESP32-2432S028R („Cheap Yellow Display“, 2,8", 320×240, resistiver Touch) | z.B. Amazon: [einzeln](https://link.amazon/B01ojlv62)\* oder [im Set](https://link.amazon/B0dKI31nA)\*, auch AliExpress; Standardvariante mit **einer** Micro-USB-Buchse (siehe Fehlersuche für andere) | 12–18 € |
-| USB-Kabel mit Datenleitungen | reine Ladekabel funktionieren nicht | – |
+| USB-Kabel mit Datenleitungen | liegt dem Display meist bei; reine Ladekabel funktionieren nicht. Für das [Gehäuse](gehaeuse/) zusätzlich eine USB-C-Verlängerung (Stecker → Buchse, 0,5 m): [einzeln](https://link.amazon/B00Mi6oz0)\* oder [im Set](https://link.amazon/B08dYbdqL)\* | – |
 | USB-Netzteil 5 V / 1 A | | – |
 | Gehäuse (optional) | eigene Halterung „Haltestellen-Mast“ zum 3D-Drucken, siehe [gehaeuse/](gehaeuse/) | – |
 
