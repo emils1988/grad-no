@@ -417,16 +417,17 @@ static bool keepByTime(const Departure& d, const Station& st, bool tv, time_t no
 
 // ---------------------------------------------------------------- Scotty: Abfahrtstafel
 
-static bool scottyFetchBoard(const Station& st, Board& out) {
+// Eine Scotty-Abfahrtstafel holen. dirInput = Haltestellen-ID: nur Fahrten, die danach über diese Haltestelle fahren.
+static bool scottyRequest(const Station& st, const char* dirInput, int maxJ, JsonDocument& doc, Board& out) {
   String url = BOARD_URL;
   url += "?L=vs_scotty.vs_liveticker&evaId=";
   url += st.id;
+  url += "&dirInput=";
+  url += dirInput;
   url += "&boardType=dep&productsFilter=";
   url += PF_STR[st.filter <= 2 ? st.filter : 0];
-  url += "&dirInput=&tickerID=dep&start=yes&eqstops=false&outputMode=tickerDataOnly&maxJourneys=";
-  // mehr holen als angezeigt wird, wenn danach noch gefiltert wird
-  bool filtered = st.direction[0] || st.lines[0] || st.walkMin;
-  url += String(filtered ? 40 : 14);
+  url += "&tickerID=dep&start=yes&eqstops=false&outputMode=tickerDataOnly&maxJourneys=";
+  url += String(maxJ);
 
   JsonDocument filter;
   filter["stationName"] = true;
@@ -444,7 +445,6 @@ static bool scottyFetchBoard(const Station& st, Board& out) {
   // komplett in den Speicher zu laden. Das spart RAM (kein großer Puffer, der bei knappem Speicher
   // abgeschnitten werden kann) und wartet geduldig, wenn die Übertragung stockt.
   // Umlaute kommen als Latin-1 und werden pro Feld in cleanText() nach UTF-8 umgewandelt.
-  JsonDocument doc;
   DeserializationError e;
   for (int attempt = 0; attempt < 2; attempt++) {
     WiFiClientSecure client;
@@ -476,29 +476,29 @@ static bool scottyFetchBoard(const Station& st, Board& out) {
     hafasLastRaw = url + "\nJSON: " + e.c_str();
     return false;
   }
-  {
-    String dbg;
-    serializeJson(doc, dbg);
-    hafasLastRaw = url + "\n\n" + dbg.substring(0, 4000);
-  }
+  String dbg;
+  serializeJson(doc, dbg);
+  hafasLastRaw = url + "\n\n" + dbg.substring(0, 4000);
+  return true;
+}
 
-  strlcpy(out.stationName, cleanText(doc["stationName"] | st.name).c_str(), sizeof(out.stationName));
-
+// Fahrten aus einer Scotty-Antwort übernehmen (gefiltert, ohne doppelte Fahrten)
+#define SCOTTY_CAND 24
+static void scottyCollect(JsonDocument& doc, const Station& st, bool checkDirection,
+                          Departure* cand, int& n, String* seen, int& seenN) {
   bool tv = timeValid();
   time_t now = time(nullptr);
-
-  // Sammelhaltestellen (z.B. "Spittal/Drau" = ganze Stadt) liefern dieselbe Fahrt mehrfach,
-  // einmal pro Haltepunkt. Nur das erste (früheste) Vorkommen jeder Fahrt behalten.
-  String seen[40];
-  int seenN = 0;
   for (JsonObject j : doc["journey"].as<JsonArray>()) {
-    if (out.count >= MAX_DEPS) break;
+    if (n >= SCOTTY_CAND) break;
+    // Sammelhaltestellen (z.B. "Spittal/Drau" = ganze Stadt) liefern dieselbe Fahrt mehrfach,
+    // einmal pro Haltepunkt, und mit "über" kommt eine Fahrt in beiden Abfragen vor:
+    // nur das erste (früheste) Vorkommen jeder Fahrt behalten.
     const char* jid = j["id"] | "";
     if (jid[0]) {
       bool dup = false;
       for (int k = 0; k < seenN && !dup; k++) dup = seen[k] == jid;
       if (dup) continue;
-      if (seenN < 40) seen[seenN++] = jid;
+      if (seenN < 2 * SCOTTY_CAND + 16) seen[seenN++] = jid;
     }
     String pr = cleanText(j["pr"] | "");
     const char* stRaw = j["st"] | "";
@@ -508,10 +508,10 @@ static bool scottyFetchBoard(const Station& st, Board& out) {
     if (dest.length() == 0) dest = cleanText(j["lastStop"] | "");
     DepKind kind = kindFromLine(pr);
     if (!productMatches(kind, st.filter)) continue;
-    if (!directionMatches(dest, st.direction)) continue;
+    if (checkDirection && !directionMatches(dest, st.direction)) continue;
     if (!lineMatches(pr, st.lines)) continue;
 
-    Departure& d = out.deps[out.count];
+    Departure& d = cand[n];
     memset(&d, 0, sizeof(d));
     strlcpy(d.time, j["ti"] | "", sizeof(d.time));
     strlcpy(d.line, pr.c_str(), sizeof(d.line));
@@ -554,8 +554,50 @@ static bool scottyFetchBoard(const Station& st, Board& out) {
     d.when = when;
 
     if (!keepByTime(d, st, tv, now)) continue;
-    out.count++;
+    n++;
   }
+}
+
+static bool scottyFetchBoard(const Station& st, Board& out) {
+  // "über Haltestelle": Scotty liefert dann nur Fahrten, die über diese Haltestelle fahren
+  // (z.B. RJ nach Praha über Wien Meidling, obwohl das Ziel nicht "Wien" heißt).
+  // Mit zusätzlichem Richtungsfilter gilt: Ziel passt ODER Fahrt fährt über die Haltestelle.
+  bool via = st.viaId[0] != 0;
+  bool viaOnly = via && !st.direction[0];
+  // mehr holen als angezeigt wird, wenn danach noch gefiltert wird
+  bool filtered = st.direction[0] || st.lines[0] || st.walkMin;
+
+  static Departure cand[SCOTTY_CAND];
+  static String seen[2 * SCOTTY_CAND + 16];
+  int n = 0, seenN = 0;
+  for (auto& x : seen) x = "";
+  JsonDocument doc;
+
+  if (!viaOnly) {
+    if (!scottyRequest(st, "", filtered ? 40 : 14, doc, out)) return false;
+    strlcpy(out.stationName, cleanText(doc["stationName"] | st.name).c_str(), sizeof(out.stationName));
+    scottyCollect(doc, st, true, cand, n, seen, seenN);
+  }
+  if (via) {
+    if (!scottyRequest(st, st.viaId, 20, doc, out)) return false;
+    if (viaOnly) strlcpy(out.stationName, cleanText(doc["stationName"] | st.name).c_str(), sizeof(out.stationName));
+    scottyCollect(doc, st, false, cand, n, seen, seenN);
+  }
+
+  // beide Abfragen zusammen nach geplanter Abfahrt sortieren, wie Scotty selbst (stabil, max. 24 Einträge)
+  auto later = [](const Departure& x, const Departure& y) {
+    int c = strcmp(x.date, y.date);
+    return c > 0 || (c == 0 && strcmp(x.time, y.time) > 0);
+  };
+  if (via && !viaOnly) {
+    for (int i = 1; i < n; i++) {
+      Departure tmp = cand[i];
+      int k = i - 1;
+      while (k >= 0 && later(cand[k], tmp)) { cand[k + 1] = cand[k]; k--; }
+      cand[k + 1] = tmp;
+    }
+  }
+  for (int i = 0; i < n && out.count < MAX_DEPS; i++) out.deps[out.count++] = cand[i];
 
   out.ok = true;
   return true;

@@ -41,7 +41,11 @@ int main() {
   const std::string scottyFile = withTomorrow("test/data/scotty_board.txt");
   const std::string wlFile = withTomorrow("test/data/wl_monitor.json");
   const std::string tullnFile = withTomorrow("test/data/scotty_tullnerfeld.txt");
+  const std::string tPlainFile = withTomorrow("test/data/scotty_tullnerfeld_plain.txt");
+  const std::string tViaFile = withTomorrow("test/data/scotty_tullnerfeld_via.txt");
   g_routes = {
+    {"https://fahrplan.oebb.at/bin/stboard.exe/dn?L=vs_scotty.vs_liveticker&evaId=1232120&dirInput=001191201&", tViaFile, 200},
+    {"https://fahrplan.oebb.at/bin/stboard.exe/dn?L=vs_scotty.vs_liveticker&evaId=1232120&dirInput=&", tPlainFile, 200},
     {"https://fahrplan.oebb.at/bin/stboard.exe/dn?L=vs_scotty.vs_liveticker&evaId=001232120", tullnFile, 200},
     {"https://fahrplan.oebb.at/bin/stboard.exe", scottyFile, 200},
     {"https://www.wienerlinien.at/ogd_realtime/monitor?diva=60201040", wlFile, 200},
@@ -110,6 +114,33 @@ int main() {
   std::cout << "== Scotty, nur Busse/Tram\n";
   s = mk("1290401", PROV_SCOTTY); s.filter = PF_BUS;
   CHECK(fetchBoard(s, b)); dump(b); CHECK(b.count == 3);
+
+  std::cout << "== Über Haltestelle (Tullnerfeld, über Wien Meidling)\n";
+  {
+    auto count = [](const char* needle) { int c = 0; for (auto& u : g_requested) if (u.find(needle) != std::string::npos) c++; return c; };
+    Station v = mk("1232120", PROV_SCOTTY); v.aheadMin = 3000;   // Testdaten liegen morgen
+    strlcpy(v.direction, "Wien", sizeof(v.direction));
+    CHECK(fetchBoard(v, b)); dump(b);
+    CHECK(b.count == 4);                                   // RJ 256 nach Praha fehlt (Ziel ohne "Wien")
+    for (int i = 0; i < b.count; i++) CHECK(String(b.deps[i].line) != "RJ 256");
+    // Richtung "Wien" ODER über Wien Meidling
+    strlcpy(v.viaId, "001191201", sizeof(v.viaId));
+    g_requested.clear();
+    CHECK(fetchBoard(v, b)); dump(b);
+    CHECK(b.count == 6);                                   // + RJ 256 + IC 549, IC 545/547 nur einmal
+    CHECK(count("dirInput=001191201") == 1 && count("dirInput=&") == 1);
+    CHECK(String(b.deps[4].line) == "RJ 256" && String(b.deps[4].dest) == "Praha hl.n.");
+    for (int i = 1; i < b.count; i++) CHECK(strcmp(b.deps[i - 1].time, b.deps[i].time) <= 0);
+    // nur über Wien Meidling: eine Abfrage
+    v.direction[0] = 0;
+    g_requested.clear();
+    CHECK(fetchBoard(v, b)); dump(b);
+    CHECK(b.count == 4 && g_requested.size() == 1 && count("dirInput=001191201") == 1);
+    CHECK(String(b.stationName) == "Tullnerfeld Bahnhof");
+    // Linienfilter gilt auch für die Fahrten "über"
+    strlcpy(v.lines, "RJ 256", sizeof(v.lines));
+    CHECK(fetchBoard(v, b)); CHECK(b.count == 1);
+  }
 
   std::cout << "== Wiener Linien\n";
   Station w = mk("60201040", PROV_WIENER_LINIEN);

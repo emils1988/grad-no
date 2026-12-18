@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 – unveröffentlicht
+
+### Neu
+- **Über Haltestelle** (nur ÖBB/Scotty): zeigt Züge, die über eine bestimmte Haltestelle fahren, auch wenn ihr Ziel anders heißt.
+  Beispiel Tullnerfeld: Mit Richtung „Wien“ fehlte der RJ 256 nach Praha, obwohl er über Wien Meidling und den Hauptbahnhof fährt.
+  Mit „über Wien Meidling“ ist er dabei. Kombiniert mit der Richtung gilt: Ziel passt **oder** Zug fährt über die Haltestelle.
+  Die Haltestelle wird in der Weboberfläche gesucht und ausgewählt. Danke für den Hinweis aus der Community!
+
+**Update:** In der Weboberfläche unter *System → Firmware-Update* die Datei `firmware-1.2.0-ota.bin` hochladen. Die Einstellungen bleiben erhalten.
+
 ## 1.1.1 – 2026-11-12
 
 ### Behoben

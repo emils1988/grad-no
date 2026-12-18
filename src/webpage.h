@@ -38,6 +38,7 @@ td.t{color:var(--amber);white-space:nowrap}td.d{color:var(--red);white-space:now
 .st .head{display:flex;gap:8px;align-items:center;margin-bottom:10px}.st .head input{flex:1;font-weight:600}
 .st .id{color:var(--mute);font-size:12px;white-space:nowrap}
 .res{display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line)}
+.via{display:flex;gap:6px;align-items:center}.via input{flex:1}.via span{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
 #savebar{position:sticky;bottom:12px;display:none;justify-content:space-between;align-items:center;background:#2a2410;border:1px solid var(--amber);border-radius:12px;padding:10px 14px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222634;border:1px solid var(--line);padding:9px 16px;border-radius:9px;display:none;z-index:9}
 progress{width:100%;height:10px;accent-color:var(--amber)}
@@ -156,7 +157,7 @@ function renderStations(){
     <div class="row">
      <div><label>Verkehrsmittel</label><select onchange="cfg.stations[${i}].filter=+this.value;setDirty()">
       ${FILTERS.map((f,k)=>`<option value="${k}" ${s.filter==k?'selected':''}>${f}</option>`).join('')}</select></div>
-     <div><label>Richtung (optional)</label><input value="${esc(s.direction)}" placeholder="z.B. Villach, Klagenfurt" oninput="cfg.stations[${i}].direction=this.value;setDirty()"></div>
+     <div><label>Richtung (optional)</label><input value="${esc(s.direction)}" placeholder="z.B. Villach, Klagenfurt" title="Teil des Zielnamens. Züge mit anderem Ziel, die trotzdem dorthin fahren, über „Über Haltestelle“ dazunehmen." oninput="cfg.stations[${i}].direction=this.value;setDirty()"></div>
      <div><label>Linien (optional)</label><input value="${esc(s.lines||'')}" placeholder="z.B. S1, REX 7" oninput="cfg.stations[${i}].lines=this.value;setDirty()"></div>
      <div style="max-width:110px"><label>Gehzeit (min)</label><input type="number" min="0" max="60" value="${s.walk||0}" oninput="cfg.stations[${i}].walk=+this.value;setDirty()"></div>
      <div style="max-width:120px"><label>Vorschau (min)</label><input type="number" min="10" max="1440" value="${s.ahead||60}" title="Nur Abfahrten in den nächsten … Minuten anzeigen (10 bis 1440)" oninput="cfg.stations[${i}].ahead=+this.value;setDirty()" onchange="if(+this.value<10)this.value=10;if(+this.value>1440)this.value=1440;cfg.stations[${i}].ahead=+this.value"></div>
@@ -165,10 +166,24 @@ function renderStations(){
      <div><label>Farbschema</label><select onchange="cfg.stations[${i}].theme=+this.value;setDirty();renderStations()">
       ${THEMES.map((f,k)=>`<option value="${k}" ${(s.theme||0)==k?'selected':''}>${f}</option>`).join('')}</select></div>
      ${(s.theme||0)==3?COLOR_LABELS.map((l,k)=>`<div style="max-width:90px"><label>${l}</label><input type="color" value="${(s.colors||[])[k]||'#000000'}" style="height:38px;padding:2px" oninput="cfg.stations[${i}].colors[${k}]=this.value;setDirty()"></div>`).join(''):''}
+     ${(s.provider||0)==0?`<div style="min-width:220px"><label title="Zeigt Züge, die über diese Haltestelle fahren, auch wenn ihr Ziel anders heißt (z.B. RJ nach Praha über Wien Meidling). Mit Richtung kombiniert: Ziel passt ODER Zug fährt über die Haltestelle.">Über Haltestelle (optional) ⓘ</label>
+      ${s.viaId?`<div class="via"><span>${esc(s.viaName||s.viaId)}</span><button class="sm" onclick="clearVia(${i})">✕</button></div>`
+      :`<div class="via"><input id="vq${i}" placeholder="z.B. Wien Meidling" onkeydown="if(event.key=='Enter')viaSearch(${i})"><button class="sm" onclick="viaSearch(${i})">Suchen</button></div>`}
+      <div id="vr${i}"></div></div>`:''}
      ${(s.provider||0)==0?`<div style="max-width:200px"><label>EVA-Nr. Wagenreihung</label><input value="${esc(s.eva||'')}" placeholder="automatisch" oninput="cfg.stations[${i}].eva=this.value.trim();setDirty()"></div>`:''}
     </div></div>`).join('');
   renderChips();
 }
+let viaResults={};
+async function viaSearch(i){
+  const q=$('vq'+i).value.trim();if(q.length<2)return;
+  const box=$('vr'+i);box.innerHTML='<p class="muted">Suche …</p>';
+  try{const j=await api('/api/search?p=0&q='+encodeURIComponent(q));viaResults[i]=j.results;
+    box.innerHTML=j.results.length?j.results.slice(0,6).map((r,k)=>`<div class="res"><span>${esc(r.name)}</span><button class="sm" onclick="setVia(${i},${k})">Wählen</button></div>`).join(''):'<p class="muted">Nichts gefunden.</p>';
+  }catch(e){box.innerHTML='<p class="muted">'+esc(e.message)+'</p>'}
+}
+function setVia(i,k){const r=viaResults[i][k];cfg.stations[i].viaId=r.id;cfg.stations[i].viaName=r.name;setDirty();renderStations()}
+function clearVia(i){cfg.stations[i].viaId='';cfg.stations[i].viaName='';setDirty();renderStations()}
 function renderChips(){
   $('chips').innerHTML=cfg.stations.map((s,i)=>`<span class="chip ${i==preview?'on':''}" onclick="showOn(${i})">${esc(s.name)}</span>`).join('');
 }
@@ -194,7 +209,7 @@ function add(r){
   const same=cfg.stations.filter(s=>s.id==r.id&&(s.provider||0)==r.provider).length;
   const name=same?r.name+' ('+(same+1)+')':r.name;
   cfg.stations.push({id:r.id,name:name,provider:r.provider||0,filter:0,direction:'',lines:'',walk:0,ahead:60,
-    theme:r.provider==1?2:0,colors:['#000000','#161822','#ffffff','#ffb000'],eva:''});
+    theme:r.provider==1?2:0,colors:['#000000','#161822','#ffffff','#ffb000'],eva:'',viaId:'',viaName:''});
   $('results').innerHTML='';$('q').value='';setDirty();renderStations();
   toast(same?name+' zusätzlich hinzugefügt – z.B. mit eigenem Linien- oder Verkehrsmittelfilter. Speichern nicht vergessen':r.name+' hinzugefügt – Speichern nicht vergessen');
 }

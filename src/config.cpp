@@ -50,6 +50,9 @@ static void applyDoc(JsonDocument& doc) {
         st.colors[k] = (c && c[0] == '#' && strlen(c) == 7) ? strtoul(c + 1, nullptr, 16) : defColors[k];
       }
       strlcpy(st.eva, s["eva"] | "", sizeof(st.eva));
+      strlcpy(st.viaId, s["viaId"] | "", sizeof(st.viaId));
+      strlcpy(st.viaName, s["viaName"] | "", sizeof(st.viaName));
+      if (st.provider != PROV_SCOTTY) { st.viaId[0] = 0; st.viaName[0] = 0; }
       n++;
     }
     cfg.stationCount = n;
@@ -120,6 +123,8 @@ static String toJson(bool withPass) {
       col.add(buf);
     }
     o["eva"] = st.eva;
+    o["viaId"] = st.viaId;
+    o["viaName"] = st.viaName;
   }
   doc["current"]     = cfg.current;
   doc["interval"]    = cfg.intervalSec;

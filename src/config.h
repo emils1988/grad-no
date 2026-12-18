@@ -33,6 +33,8 @@ struct Station {
   uint8_t  theme;          // Theme
   uint32_t colors[4];      // eigene Farben (0xRRGGBB): Hintergrund, Kopfzeile, Schrift, Akzent
   char     eva[32];        // EVA-Nr(n). für die Wagenreihung (live.oebb.at), Komma-getrennt; leer = automatisch suchen
+  char     viaId[16];      // optional (nur Scotty): nur/auch Fahrten, die über diese Haltestelle fahren
+  char     viaName[48];    // Anzeigename dazu
 };
 
 struct Settings {

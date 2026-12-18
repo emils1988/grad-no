@@ -27,7 +27,7 @@ anstecken, WLAN einrichten, Haltestelle im Browser suchen, fertig.
 
 - Bis zu **8 Haltestellen** (Bahnhof oder Bushaltestelle), umschalten durch Tippen oder **automatisch** (Standard alle 2 Minuten)
 - Datenquellen: **ÖBB Scotty** (ganz Österreich inkl. Postbus, Wiener Linien, Graz Linien …) oder **Wiener Linien** direkt (Echtzeit)
-- Pro Haltestelle: Filter **Zug / Bus**, **Richtung**, **Linien** (kombinierbar), **Gehzeit**, **Vorschau** (wie weit in die Zukunft, Standard 60 min) und **Farbschema** (Standard, ÖBB-Blau, Wiener Linien oder eigene Farben)
+- Pro Haltestelle: Filter **Zug / Bus**, **Richtung**, **über Haltestelle** (z.B. alle Züge über Wien Meidling, egal wohin sie fahren), **Linien** (kombinierbar), **Gehzeit**, **Vorschau** (wie weit in die Zukunft, Standard 60 min) und **Farbschema** (Standard, ÖBB-Blau, Wiener Linien oder eigene Farben)
 - Dieselbe Haltestelle kann mehrfach mit unterschiedlichen Filtern angelegt werden (z.B. einmal Züge, einmal Bus 11)
 - Anzeige: 8 Abfahrten mit Zeit, Verspätung, Linie, Ziel, Gleis/Steig, Countdown in Minuten, Ausfälle
 - **Wagenreihung**: Doppeltipp auf einen ÖBB-Fernverkehrszug zeigt Wagen, Klassen, Zugteile, Speisewagen, Rad-/Rollstuhlplätze und Auslastung
