@@ -18,6 +18,7 @@ Gedruckt und getestet, ohne Stützmaterial.
 |---|---|---|---|
 | `stl/rahmen.stl` | 1 | Front nach unten | „H“-Haltestellensymbol vertieft (einfarbig) |
 | `stl/rahmen_ohne_h.stl` | (1) | Front nach unten | statt `rahmen.stl`: glatte Front ohne „H“ |
+| `gradno-halterung-komplett.3mf` | – | wie oben | **alle Teile in einer Datei** (Rahmen mit H-Einlage, Rückteil, Mast, 2 Verbinder, Sockel, Bodenplatte), schon in Druckrichtung; im Slicer „Anordnen“ verteilt sie auf mehrere Platten |
 | `rahmen-2farbig.3mf` | (1) | Front nach unten | statt `rahmen.stl`: Rahmen + „H“-Einlage als zwei Teile für den 2-Farben-Druck |
 | `stl/rueckteil.stl` | 1 | Rückseite nach unten | Rückschale mit Mastkopf in einem Stück |
 | `stl/mast.stl` | 1 | liegend | 150 mm, mit Kabelkanal |
