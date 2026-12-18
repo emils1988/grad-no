@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 – unveröffentlicht
+## 1.2.0 – 2026-12-18
 
 ### Neu
 - **Über Haltestelle** (nur ÖBB/Scotty): zeigt Züge, die über eine bestimmte Haltestelle fahren, auch wenn ihr Ziel anders heißt.
